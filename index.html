@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#04030a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>С днём рождения</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-wrap">
+    <canvas id="scene"></canvas>
+  </div>
+
+  <!-- Soft radial vignette overlay for depth -->
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- Minimal UI Layer -->
+  <div id="ui-layer">
+    <!-- Stage 1: Intro flame hint -->
+    <div id="intro-hint" class="overlay-hint visible">
+      <p class="hint-poetic" id="intro-title">Загадай желание и подуй</p>
+      <div class="blow-meter-wrap" id="blow-meter-wrap">
+        <div class="blow-meter-fill" id="blow-meter-fill"></div>
+      </div>
+      <p class="hint-sub" id="intro-sub">подуй прямо на огонёк — или удерживай экран</p>
+    </div>
+
+    <!-- Stage 2: Subtle progress indicator after bloom -->
+    <div id="petal-progress" class="petal-progress" aria-label="Открытые лепестки">
+      <div class="progress-dots" id="progress-dots"></div>
+      <p class="progress-whisper" id="progress-whisper">коснись любого лепестка</p>
+    </div>
+
+    <!-- Stage 3: Focused petal caption (top or bottom, outside petal) -->
+    <div id="petal-caption" class="petal-caption pos-bottom" aria-live="polite">
+      <div class="caption-inner">
+        <span class="caption-date" id="caption-date"></span>
+        <p class="caption-text" id="caption-text"></p>
+      </div>
+      <span class="caption-dismiss">коснись вне лепестка, чтобы вернуться</span>
+    </div>
+
+    <!-- Stage 4: Core dewdrop hint & view toggle -->
+    <div id="core-hint" class="overlay-hint">
+      <p class="hint-poetic">коснись капли в сердцевине</p>
+    </div>
+
+    <button id="view-switch-btn" class="ghost-pill" type="button" hidden>
+      к лепесткам
+    </button>
+
+    <!-- Stage 5: Dewdrop voice / letter modal -->
+    <div id="core-modal" class="core-modal" aria-hidden="true">
+      <div class="core-modal-card">
+        <div class="voice-orb-wrap">
+          <canvas id="voice-wave" width="240" height="240"></canvas>
+          <button id="voice-play-btn" class="voice-play-btn" type="button" aria-label="Воспроизвести поздравление">
+            <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8.5 5.6v12.8c0 .8.9 1.3 1.6.9l10.2-6.4c.6-.4.6-1.4 0-1.8L10.1 4.7c-.7-.4-1.6.1-1.6.9z"/>
+            </svg>
+            <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" style="display: none">
+              <rect x="6.5" y="5" width="4" height="14" rx="1.2"/>
+              <rect x="13.5" y="5" width="4" height="14" rx="1.2"/>
+            </svg>
+          </button>
+        </div>
+        <div class="voice-time" id="voice-time">0:00</div>
+        <h2 class="core-title" id="core-title"></h2>
+        <p class="core-text" id="core-text"></p>
+        <p class="core-audio-note" id="core-audio-note" hidden></p>
+        <button id="core-close-btn" class="ghost-pill core-close" type="button">
+          вернуться к цветку
+        </button>
+      </div>
+    </div>
+
+    <!-- Hidden ?edit=1 calibration panel for photo framing & quick state testing -->
+    <aside id="edit-panel" class="edit-panel" hidden>
+      <div class="edit-header">
+        <span>Режим настройки</span>
+        <div class="edit-stage-btns">
+          <button type="button" data-jump="intro">Огонёк</button>
+          <button type="button" data-jump="bloomed">Цветок</button>
+          <button type="button" data-jump="core">Капля</button>
+        </div>
+      </div>
+      <div id="edit-petal-controls" class="edit-petal-controls" hidden>
+        <div class="edit-petal-name" id="edit-petal-name">Лепесток #1</div>
+        <label>Масштаб <span id="val-scale">1.00</span>
+          <input type="range" id="ctrl-scale" min="0.4" max="2.6" step="0.01" />
+        </label>
+        <label>Сдвиг X <span id="val-ox">0.00</span>
+          <input type="range" id="ctrl-ox" min="-0.6" max="0.6" step="0.005" />
+        </label>
+        <label>Сдвиг Y <span id="val-oy">0.00</span>
+          <input type="range" id="ctrl-oy" min="-0.6" max="0.6" step="0.005" />
+        </label>
+        <label>Поворот <span id="val-rot">0°</span>
+          <input type="range" id="ctrl-rot" min="-180" max="180" step="1" />
+        </label>
+        <label>Изгиб у края <span id="val-refract">0.35</span>
+          <input type="range" id="ctrl-refract" min="0" max="1" step="0.02" />
+        </label>
+        <div class="edit-row">
+          <button type="button" id="ctrl-caption-pos">Текст: снизу</button>
+          <button type="button" id="ctrl-copy-config">Копировать конфиг</button>
+        </div>
+      </div>
+      <p id="edit-hint" class="edit-hint">Нажми на любой лепесток, чтобы настроить его фото (можно и двигать фото пальцем/мышкой)</p>
+      <div id="edit-mic-debug" class="edit-mic-debug" hidden></div>
+    </aside>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
